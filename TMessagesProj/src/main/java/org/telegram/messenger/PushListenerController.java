@@ -1839,6 +1839,9 @@ public class PushListenerController {
 
         @Override
         public boolean hasServices() {
+            if (ApplicationLoader.applicationContext.getPackageName().equals("com.majolabs.majogram.dev") && FirebaseApp.getApps(ApplicationLoader.applicationContext).isEmpty()) {
+                return false; // No upstream Firebase project for MajoGram Dev.
+            }
             if (hasServices == null) {
                 try {
                     int resultCode = GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(ApplicationLoader.applicationContext);

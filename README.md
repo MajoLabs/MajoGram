@@ -1,3 +1,17 @@
+# MajoGram
+
+Cliente Android independente em desenvolvimento, baseado no Telegram Android. Projeto não oficial.
+
+**Estado atual:** fundação v0.1 — branch `foundation/v0.1`. Não há release pública ainda.
+
+- [Retomada do projeto / handoff](docs/HANDOFF.md)
+- [Instruções para ChatGPT, Claude e outros agentes](AGENTS.md)
+- [Roadmap](docs/ROADMAP.md) · [Ambientes](docs/ENVIRONMENTS.md) · [Localização](docs/LOCALIZATION.md) · [Testes](docs/EMULATOR_TESTING.md)
+
+A documentação original do upstream é mantida abaixo para referência e atribuição.
+
+---
+
 ## Telegram messenger for Android
 
 [Telegram](https://telegram.org) is a messaging app with a focus on speed and security. It’s superfast, simple and free.

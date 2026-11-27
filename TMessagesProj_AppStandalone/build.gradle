@@ -1,6 +1,16 @@
 apply plugin: 'com.android.application'
 apply plugin: 'org.telegram.build-app-plugin'
 
+// MajoGram environments are opt-in until migration of the upstream modules is complete.
+def majogramEnvironment = providers.gradleProperty('majogramEnvironment').getOrElse('baseline')
+if (!(majogramEnvironment in ['baseline', 'dev', 'production'])) {
+    throw new GradleException('Unknown majogramEnvironment: ' + majogramEnvironment)
+}
+if (majogramEnvironment == 'production') {
+    throw new GradleException('MajoGram production is blocked until own API credentials and signing are configured (MG-005/MG-006).')
+}
+def majogramDev = majogramEnvironment == 'dev'
+
 repositories {
     mavenCentral()
     google()
@@ -27,7 +37,8 @@ android {
     compileSdkVersion 36
     buildToolsVersion '36.0.0'
 
-    defaultConfig.applicationId = APP_PACKAGE
+    defaultConfig.applicationId = majogramDev ? 'com.majolabs.majogram.dev' : APP_PACKAGE
+    defaultConfig.manifestPlaceholders = [majogramAppLabel: majogramDev ? 'MajoGram Dev' : '@string/AppName', majogramAllowBackup: majogramDev ? 'false' : 'true']
 
 
     lintOptions {
@@ -50,10 +61,12 @@ android {
 
     signingConfigs {
         debug {
-            storeFile file("../TMessagesProj/config/release.keystore")
-            storePassword RELEASE_STORE_PASSWORD
-            keyAlias RELEASE_KEY_ALIAS
-            keyPassword RELEASE_KEY_PASSWORD
+            if (!majogramDev) {
+                storeFile file("../TMessagesProj/config/release.keystore")
+                storePassword RELEASE_STORE_PASSWORD
+                keyAlias RELEASE_KEY_ALIAS
+                keyPassword RELEASE_KEY_PASSWORD
+            }
         }
 
         release {
@@ -75,7 +88,7 @@ android {
             debuggable true
             jniDebuggable true
             signingConfig signingConfigs.debug
-            applicationIdSuffix ".web"
+            if (!majogramDev) applicationIdSuffix ".web"
             minifyEnabled false
             multiDexEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), '../TMessagesProj/proguard-rules.pro'
@@ -107,7 +120,11 @@ android {
     productFlavors {
         afat {
             ndk {
-                abiFilters "armeabi-v7a", "arm64-v8a", "x86", "x86_64"
+                if (majogramDev) {
+                    abiFilters "x86_64"
+                } else {
+                    abiFilters "armeabi-v7a", "arm64-v8a", "x86", "x86_64"
+                }
             }
             ext {
                 abiVersionCode = 9
@@ -129,6 +146,9 @@ android {
 
     variantFilter { variant ->
         def names = variant.flavors*.name
+        if (majogramDev && variant.buildType.name != 'debug') {
+            setIgnore(true)
+        }
         if (variant.buildType.name != "release" && !names.contains("afat")) {
             setIgnore(true)
         }
@@ -137,7 +157,7 @@ android {
     defaultConfig {
         minSdkVersion 23
         targetSdkVersion 36
-        versionName APP_VERSION_NAME
+        versionName majogramDev ? '0.1.0-dev' : APP_VERSION_NAME
         ndkVersion "27.2.12479018"
 
         multiDexEnabled true
@@ -163,4 +183,4 @@ android {
     }
 }
 
-apply plugin: 'com.google.gms.google-services'
+if (!majogramDev) apply plugin: 'com.google.gms.google-services'

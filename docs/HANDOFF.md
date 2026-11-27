@@ -1,0 +1,24 @@
+# MajoGram — current handoff
+
+Last updated: 2026-11-27. Read AGENTS.md before taking action. Branch: foundation/v0.1; repo https://github.com/MajoLabs/MajoGram. Local checkout: F:\Projetos\MajoGram on Majoz (Windows). Master remains upstream commit 21f7d109da6ab3506c9e9577f98c6a38771ab335. Do not infer state from old messages; check git and logs.
+
+## Confirmed results
+- 21 root submodules, 22/23 recursive synced; QuickJS test262 explicitly update=none upstream.
+- SDK 36, NDK 27.2.12479018, CMake 3.22.1, Build Tools 36.0.0, Gradle 8.13, AGP 8.13.2, Microsoft OpenJDK 21.0.12.1. Android Studio JBR had jvm.cfg issue; system Java worked.
+- Original standalone debug build: BUILD SUCCESSFUL in 41m 21s, 307 tasks, APK 127878034 bytes, SHA256 11EDED50B9C42F2DD4445480538E1899AB301E3119AA3446C05B6C79F7B42EE4. Preserved at .gradle/baseline/telegram-13.2.2.apk.
+- AVD MajoGram_API36, Pixel 8, API36 x86_64, 4 cores/3GB/8GB, WHPX, adb emulator-5554; show graphical window during tests.
+- Baseline install and launch succeeded, launch time 2977ms on second run, crash buffer zero. Evidence .gradle/smoke-tests/20261127-162129 (local, not Git). No successful login validated by agent.
+- User reports logging in to official Telegram separately. Never touch that session or use their real number/OTP.
+- Upstream checkbox Test Backend could be activated. Test number reached code entry and PHONE_MIGRATE_2; native log showed DC2 test endpoint 149.154.167.40. Expected test code rejected PHONE_CODE_INVALID. No proof of returned config.test_mode yet. Do not retry repeatedly; investigate on fresh isolated Dev install, use official test documentation and own API credentials. Test accounts not private.
+- Earlier commits 75e1770 localization policy; 83a9a9e smoke script; 363e17d empty crash log fix.
+
+## Current work MG-004
+Dev isolation and first-run pt-BR patch implemented locally; production gate intentional until credentials and signing. See ENVIRONMENTS.md. Build launched using documented Dev command, log .gradle/majogram-dev-build.log; result not yet verified. The first Dev build scheduled native ARM64 despite x86_64 APK filtering; optimize the shared library ABI selection after this build, without interrupting it. Existing original APK and its session are not to be removed. No own API credentials yet. Do not distribute inherited identity/assets/credentials.
+
+## Resume checklist
+1. Check `git log -5 --oneline`, `git --no-optional-locks status --short --branch -uno`, remote branch, and `Get-Content .gradle\majogram-dev-build.log -Tail 40`. Check actual Gradle result and APK metadata; no duplicate build while one runs.
+2. If failure, inspect first actual error, patch narrowly, rerun same command, update this file.
+3. If success, validate APK package com.majolabs.majogram.dev, x86_64, label and version; run smoke script on the dedicated visible emulator and inspect screenshot/Logcat. Confirm baseline still installed; no reset/uninstall.
+4. Verify default pt-BR, change language manually and restart (only Dev); inspect test endpoint/config.test_mode without exposing credentials or session contents. Do not attempt real login with inherited credentials.
+5. Implement own API configuration, independent signing, visual TEST SERVER indicator, app assets, release guard and full production variant. Validate production and Dev in parallel only once authorized/configured.
+6. Update HANDOFF with actual result, commit and push reviewed source/docs, preserve master. Do not claim success before evidence.

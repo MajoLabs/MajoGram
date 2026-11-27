@@ -2512,7 +2512,12 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             }
 
             final boolean allowTestBackend = (BuildVars.DEBUG_VERSION || TEST_BACKEND_IN_STORE && !BuildConfig.BUNDLE) || getConnectionsManager().isTestBackend();
-            if (allowTestBackend && activityMode == MODE_LOGIN) {
+            final String packageName = ApplicationLoader.applicationContext.getPackageName();
+            final boolean lockedMajoGramBackend = packageName.equals("com.majolabs.majogram.dev") || packageName.equals("com.majolabs.majogram");
+            if (lockedMajoGramBackend) {
+                testBackend = packageName.equals("com.majolabs.majogram.dev");
+            }
+            if (!lockedMajoGramBackend && allowTestBackend && activityMode == MODE_LOGIN) {
                 testBackendCheckBox = new CheckBoxCell(context, 2);
                 testBackendCheckBox.setText(getString(R.string.DebugTestBackend), "", testBackend = getConnectionsManager().isTestBackend(), false);
                 addView(testBackendCheckBox, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.MATCH_PARENT, Gravity.LEFT | Gravity.TOP, 16, 0, 16 + (LocaleController.isRTL && AndroidUtilities.isSmallScreen() ? 56 : 0), 0));

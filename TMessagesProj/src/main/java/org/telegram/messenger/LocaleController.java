@@ -742,6 +742,11 @@ public class LocaleController {
                 }
             }
 
+            // MajoGram defaults to pt-BR only when there is no saved language choice.
+            if (currentInfo == null && (ApplicationLoader.applicationContext.getPackageName().equals("com.majolabs.majogram.dev") || ApplicationLoader.applicationContext.getPackageName().equals("com.majolabs.majogram"))) {
+                currentInfo = getLanguageFromDict("pt_br");
+                override = currentInfo != null;
+            }
             if (currentInfo == null && systemDefaultLocale.getLanguage() != null) {
                 currentInfo = getLanguageFromDict(systemDefaultLocale.getLanguage());
             }

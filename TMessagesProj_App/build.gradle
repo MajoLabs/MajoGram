@@ -26,6 +26,7 @@ android {
     buildToolsVersion '36.0.0'
 
     defaultConfig.applicationId = APP_PACKAGE
+    defaultConfig.manifestPlaceholders = [majogramAppLabel: '@string/AppName', majogramAllowBackup: 'true']
 
 
     lintOptions {

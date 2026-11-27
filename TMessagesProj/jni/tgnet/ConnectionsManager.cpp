@@ -372,46 +372,50 @@ void ConnectionsManager::loadConfig() {
         uint32_t version = buffer->readUint32(nullptr);
         if (LOGS_ENABLED) DEBUG_D("config version = %u", version);
         if (version <= configVersion) {
-            testBackend = buffer->readBool(nullptr);
-            if (version >= 3) {
-                clientBlocked = buffer->readBool(nullptr);
-            }
-            if (version >= 4) {
-                lastInitSystemLangcode = buffer->readString(nullptr);
-            }
-            if (buffer->readBool(nullptr)) {
-                currentDatacenterId = buffer->readUint32(nullptr);
-                timeDifference = buffer->readInt32(nullptr);
-                lastDcUpdateTime = buffer->readInt32(nullptr);
-                pushSessionId = buffer->readInt64(nullptr);
-                if (version >= 2) {
-                    registeredForInternalPush = buffer->readBool(nullptr);
+            const bool savedTestBackend = buffer->readBool(nullptr);
+            const bool lockedBackend = package == "com.majolabs.majogram.dev" || package == "com.majolabs.majogram";
+            if (!lockedBackend || savedTestBackend == testBackend) {
+                testBackend = savedTestBackend;
+                if (version >= 3) {
+                    clientBlocked = buffer->readBool(nullptr);
                 }
-                if (version >= 5) {
-                    int32_t lastServerTime = buffer->readInt32(nullptr);
-                    int32_t currentTime = getCurrentTime();
-                    if (currentTime > timeDifference && currentTime < lastServerTime) {
-                        timeDifference += (lastServerTime - currentTime);
+                if (version >= 4) {
+                    lastInitSystemLangcode = buffer->readString(nullptr);
+                }
+                if (buffer->readBool(nullptr)) {
+                    currentDatacenterId = buffer->readUint32(nullptr);
+                    timeDifference = buffer->readInt32(nullptr);
+                    lastDcUpdateTime = buffer->readInt32(nullptr);
+                    pushSessionId = buffer->readInt64(nullptr);
+                    if (version >= 2) {
+                        registeredForInternalPush = buffer->readBool(nullptr);
+                    }
+                    if (version >= 5) {
+                        int32_t lastServerTime = buffer->readInt32(nullptr);
+                        int32_t currentTime = getCurrentTime();
+                        if (currentTime > timeDifference && currentTime < lastServerTime) {
+                            timeDifference += (lastServerTime - currentTime);
+                        }
+                    }
+
+                    if (LOGS_ENABLED) DEBUG_D("current dc id = %u, time difference = %d, registered for push = %d", currentDatacenterId, timeDifference, (int32_t) registeredForInternalPush);
+
+                    uint32_t count = buffer->readUint32(nullptr);
+                    for (uint32_t a = 0; a < count; a++) {
+                        sessionsToDestroy.push_back(buffer->readInt64(nullptr));
+                    }
+
+                    count = buffer->readUint32(nullptr);
+                    for (uint32_t a = 0; a < count; a++) {
+                        auto datacenter = new Datacenter(instanceNum, buffer);
+                        datacenters[datacenter->getDatacenterId()] = datacenter;
+                        if (LOGS_ENABLED) DEBUG_D("datacenter(%p) %u loaded (hasAuthKey = %d, 0x%" PRIx64 ")", datacenter, datacenter->getDatacenterId(), (int) datacenter->hasPermanentAuthKey(), datacenter->getPermanentAuthKeyId());
+                        if (datacenter->isCdnDatacenter && !datacenter->hasPermanentAuthKey()) {
+                            datacenter->clearAuthKey(HandshakeTypePerm);
+                        }
                     }
                 }
-
-                if (LOGS_ENABLED) DEBUG_D("current dc id = %u, time difference = %d, registered for push = %d", currentDatacenterId, timeDifference, (int32_t) registeredForInternalPush);
-
-                uint32_t count = buffer->readUint32(nullptr);
-                for (uint32_t a = 0; a < count; a++) {
-                    sessionsToDestroy.push_back(buffer->readInt64(nullptr));
-                }
-
-                count = buffer->readUint32(nullptr);
-                for (uint32_t a = 0; a < count; a++) {
-                    auto datacenter = new Datacenter(instanceNum, buffer);
-                    datacenters[datacenter->getDatacenterId()] = datacenter;
-                    if (LOGS_ENABLED) DEBUG_D("datacenter(%p) %u loaded (hasAuthKey = %d, 0x%" PRIx64 ")", datacenter, datacenter->getDatacenterId(), (int) datacenter->hasPermanentAuthKey(), datacenter->getPermanentAuthKeyId());
-                    if (datacenter->isCdnDatacenter && !datacenter->hasPermanentAuthKey()) {
-                        datacenter->clearAuthKey(HandshakeTypePerm);
-                    }
-                }
-            }
+            } // Ignore configuration from a different backend for locked MajoGram packages.
         }
         buffer->reuse();
     }
@@ -2061,6 +2065,9 @@ void ConnectionsManager::setUserId(int64_t userId) {
 }
 
 void ConnectionsManager::switchBackend(bool restart) {
+    if (package == "com.majolabs.majogram.dev" || package == "com.majolabs.majogram") {
+        return; // MajoGram environments cannot be switched at runtime.
+    }
     scheduleTask([&, restart] {
         currentDatacenterId = 1;
         testBackend = !testBackend;
@@ -3732,6 +3739,11 @@ void ConnectionsManager::init(uint32_t version, int32_t layer, int32_t apiId, st
     certFingerprint = cFingerpting;
     installer = installerId;
     package = packageId;
+    if (package == "com.majolabs.majogram.dev") {
+        testBackend = true;
+    } else if (package == "com.majolabs.majogram") {
+        testBackend = false;
+    }
     currentDeviceTimezone = timezoneOffset;
     currentSystemLangCode = systemLangCode;
     currentUserId = userId;
