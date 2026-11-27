@@ -46,7 +46,9 @@ $remote = '/sdcard/majogram-smoke.png'
 Invoke-Adb shell screencap -p $remote
 Invoke-Adb pull $remote (Join-Path $dir 'screen.png')
 Invoke-Adb shell rm $remote
-Invoke-Adb logcat -d -t 400 -b crash | Set-Content -Encoding UTF8 (Join-Path $dir 'crash.log')
+$crash = @(Invoke-Adb logcat -d -t 400 -b crash)
+[IO.File]::WriteAllLines((Join-Path $dir 'crash.log'), [string[]]$crash)
+Write-Host "Crash buffer lines: $($crash.Count)"
 Invoke-Adb shell dumpsys activity activities | Select-String 'mResumedActivity|topResumedActivity' | ForEach-Object Line
 Write-Host "Evidence: $dir"
 Write-Host 'Smoke test: launch and process checks passed. Review screenshot and crash log separately.'
