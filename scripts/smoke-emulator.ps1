@@ -22,7 +22,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Cannot read APK metadata.' }
 $pkgLine = $badging | Where-Object { $_ -match '^package:' } | Select-Object -First 1
 if ($pkgLine -notmatch "name='([^']+)'") { throw 'Missing package identifier.' }
 $pkg = $Matches[1]
-if ($pkg -notmatch '^(org\.telegram\.messenger\.web|com\.majolabs\.majogram(\.(web|beta|debug))*)$') { throw "Unexpected APK package: $pkg" }
+if ($pkg -notmatch '^(org\.telegram\.messenger\.web|com\.majolabs\.majogram(\.(web|beta|debug|dev))*)$') { throw "Unexpected APK package: $pkg" }
 Write-Host "AVD: $avd | Package: $pkg"
 Get-FileHash -Algorithm SHA256 -LiteralPath $apkPath
 $install = Invoke-Adb install -r $apkPath
